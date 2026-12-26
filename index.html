@@ -823,12 +823,17 @@ main #q6 .waterPair img{display:block;width:100%;height:auto;max-height:none}
 main #q6 .waterPair figcaption{display:grid;grid-template-columns:1.1fr 1fr;gap:6px;margin:7px 0 0;font:400 clamp(13px,1vw,15px)/1.6 "Microsoft YaHei",sans-serif;color:#405777;text-indent:0}
 main #q6 .ans{clear:both}
 @media screen and (min-width:681px){
-  main section table:has(.rowKey){--extra-gap:clamp(7px,1vw,14px)}
-  main section table .rowKey{padding-right:calc(.7rem + var(--extra-gap))}
-  main section table .rowKey + td,
-  main section table:has(.rowKey):not(.gest) th:nth-child(2),
-  main section table.gest th:nth-child(3){padding-left:calc(.7rem + var(--extra-gap))}
-  main section table[data-kind="交互方式"] td:nth-child(2){width:34.5%}
+  main section table:has(.rowKey){
+    --cell-inset:14px;
+    --divider-shift:calc(.7rem + clamp(7px,1vw,14px) - var(--cell-inset));
+  }
+  main section table .rowKey{padding-right:calc(var(--cell-inset) + 2 * var(--divider-shift))}
+  main section table[data-kind="交互方式"] td:nth-child(2){width:calc(34.5% - var(--divider-shift))}
+  main section table[data-kind="隐喻类型"] td:nth-child(2){width:calc(42% - var(--divider-shift))}
+  main section table[data-kind="指标类别"] td:nth-child(2){width:calc(35% - var(--divider-shift))}
+  main section table.gest td:nth-child(3){width:calc(36% - var(--divider-shift))}
+  @media (min-width:981px) and (max-width:1130px){main section table:has(.rowKey){--cell-inset:9px}}
+  @media (max-width:760px){main section table:has(.rowKey){--cell-inset:8px}}
   main section table:has(.rowKey) td[data-label]{text-wrap:balance}
 }
 @media print{main #q6 .waterPair{max-width:88mm}main section table .rowKey{padding-right:1.2em}}
