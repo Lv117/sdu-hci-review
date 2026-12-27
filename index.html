@@ -995,8 +995,54 @@ checks.forEach(c=>c.onchange=()=>{try{localStorage.setItem(key,JSON.stringify(ch
  const headings=Array.from(document.querySelectorAll('main .unit,main section'));
  const labels=new Map(Array.from(nav.querySelectorAll('a'),a=>[a.hash.slice(1),a]));
  let last,queued=false;
+
+ // 只接管目录点击，避免跨章节时依次展开途经的目录项。
+ let frame=0;
+ function stop(){
+   if(!frame)return;
+   cancelAnimationFrame(frame);
+   frame=0;
+   run();
+ }
+ nav.addEventListener('click',e=>{
+   const link=e.target.closest('a[href^="#"]');
+   if(!link||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+   const target=document.getElementById(link.hash.slice(1));
+   if(!target)return;
+   e.preventDefault();
+   stop();
+   const pane=document.getElementById('tocPane');
+   if(pane.open)pane.close();
+   if(location.hash!==link.hash)history.pushState(null,'',link.hash);
+   const start=scrollY;
+   const margin=parseFloat(getComputedStyle(target).scrollMarginTop)||0;
+   const destination=()=>Math.max(0,Math.min(document.documentElement.scrollHeight-innerHeight,
+     scrollY+target.getBoundingClientRect().top-margin));
+   const distance=destination()-start;
+   if(Math.abs(distance)<2||matchMedia('(prefers-reduced-motion: reduce)').matches){
+     window.scrollTo(0,destination());
+     run();
+     return;
+   }
+   const duration=Math.min(300,170+Math.abs(distance)*.055);
+   const began=performance.now();
+   function step(now){
+     const t=Math.max(0,Math.min(1,(now-began)/duration));
+     const progress=t*t*(3-2*t);
+     window.scrollTo(0,t===1?destination():start+distance*progress);
+     frame=t<1?requestAnimationFrame(step):0;
+     if(!frame)run();
+   }
+   frame=requestAnimationFrame(step);
+ });
+ for(const type of ['wheel','touchstart','pointerdown','popstate','hashchange','pagehide'])
+   window.addEventListener(type,stop,{passive:true});
+ window.addEventListener('keydown',e=>{
+   if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' ','Escape'].includes(e.key))stop();
+ });
  function track(){
    queued=false;
+   if(frame)return;
    const edge=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-3;
    const threshold=window.innerWidth > 980 ? 106 : 84;
    const current=edge?headings.at(-1):headings.findLast(el=>el.getBoundingClientRect().top<=threshold)||headings[0];
@@ -1014,7 +1060,7 @@ checks.forEach(c=>c.onchange=()=>{try{localStorage.setItem(key,JSON.stringify(ch
      if(a.top<box.top+6)nav.scrollTop-=box.top-a.top+12;
    }
  }
- function run(){if(!queued){queued=true;requestAnimationFrame(track)}}
+ function run(){if(!frame&&!queued){queued=true;requestAnimationFrame(track)}}
  for(const type of ['scroll','resize','hashchange','pageshow','load'])window.addEventListener(type,run,{passive:true});
  document.fonts.ready.then(run);track();
 })();</script><dialog id="reader" aria-label="插图放大预览"><button type="button" aria-label="关闭大图" autofocus>×</button><div class="canvas"></div><div class="legend"></div></dialog><script>(()=>{
